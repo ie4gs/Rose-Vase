@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070709">
-<title>فازة</title>
+<title>أحبك</title>
 <style>
   :root { color-scheme: dark; --bg:#070709; --stem:#3d5a45; --leaf:#4b6e55; --leaf2:#34503d; box-sizing:border-box;
     padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
-  html,body { margin:0; height:100%; background:var(--bg); overflow:hidden; }
-  body { display:flex; align-items:center; justify-content:center; }
-  .stage { width:min(94vw,64vh,540px); aspect-ratio:400/640; position:relative; }
+  html,body { margin:0; height:100%; background:var(--bg); overflow-x:hidden; overflow-y:auto; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .stage { width:min(90vw,42vh,440px); aspect-ratio:400/640; position:relative; }
   svg { width:100%; height:100%; display:block; overflow:visible; }
   .halo { position:absolute; inset:6% 0 16% 0; background:radial-gradient(closest-side,rgba(255,255,255,.05),transparent 72%); opacity:0; animation:in 4s ease-out .2s forwards; }
   @keyframes in { to { opacity:1 } }
@@ -25,6 +25,13 @@
   .bud { opacity:0; animation:in 2.5s ease-out 2s forwards; }
   .plant { transform-origin:200px 470px; animation:sway 10s ease-in-out 8s infinite; }
   @keyframes sway { 0%,100%{transform:rotate(0)} 25%{transform:rotate(.9deg)} 75%{transform:rotate(-.9deg)} }
+  .msg { position:relative; direction:ltr; width:min(86vw,360px); margin:14px 0 18px; display:flex; align-items:flex-end; gap:6px; padding:6px 6px 6px 16px; border:1px solid rgba(255,255,255,.13); border-radius:22px; background:rgba(255,255,255,.025); opacity:0; animation:in 3s ease-out 6.5s forwards; transition:border-color .4s; box-sizing:border-box; }
+  .msg:focus-within { border-color:rgba(255,255,255,.3); }
+  .msg textarea { flex:1; min-width:0; resize:none; border:0; outline:0; background:transparent; color:#e4e4e8; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; padding:6px 0; max-height:96px; }
+  .msg textarea::placeholder { color:rgba(255,255,255,.38); }
+  .msg button { flex:none; width:34px; height:34px; border-radius:50%; border:0; background:rgba(255,255,255,.09); color:#d8d8dd; display:grid; place-items:center; cursor:pointer; opacity:.35; transition:opacity .3s; }
+  .msg button.on { opacity:1; }
+  .hp { position:absolute; left:-9999px; width:0; height:0; opacity:0; }
   @media (prefers-reduced-motion:reduce){ *{animation-duration:1ms!important;animation-delay:0s!important} }
 </style>
 </head>
@@ -55,6 +62,11 @@
       <path d="M152 525 C148 555 152 580 166 590" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2" stroke-linecap="round"/>
     </g>
   </svg>
+</div>
+<div class="msg">
+  <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <textarea id="m" rows="1" maxlength="600" dir="auto" placeholder="Leave a message, please." aria-label="Leave a message"></textarea>
+  <button id="b" type="button" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 </div>
 
 <script>
@@ -109,6 +121,32 @@
         el('path',{d:RIM,fill:'none',stroke:'rgba(255,255,255,.28)','stroke-width':'1.2','stroke-linecap':'round'},pt);
       }
     });
+  });
+
+  /* ===== message box ===== */
+  var HOOK='https://discord.com/api/webhooks/1577488124395921438/5VOu8CTj9q0BtBjh1TILny4wWP-2ExaLLqCiaineAIiN7NT4C95URe4EePitV9aVr5YC';
+  var PH='Leave a message, please.';
+  var m=document.getElementById('m'), b=document.getElementById('b'), hp=document.getElementById('hp'), busy=false;
+  function fit(){ m.style.height='auto'; m.style.height=Math.min(m.scrollHeight,96)+'px'; b.className=m.value.trim()?'on':''; }
+  function note(t){ m.placeholder=t; setTimeout(function(){ m.placeholder=PH; },3500); }
+  async function send(){
+    var t=m.value.trim();
+    if(!t||busy||hp.value) return;
+    try{ if(Date.now()-(+localStorage.getItem('ls')||0)<20000){ note('One moment, please.'); return; } }catch(e){}
+    busy=true;
+    try{
+      var r=await fetch(HOOK,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({username:'Vase',content:'\uD83C\uDF39 '+t.slice(0,1800),allowed_mentions:{parse:[]}})});
+      if(!r.ok) throw 0;
+      m.value=''; fit(); note('Thank you.');
+      try{ localStorage.setItem('ls',Date.now()); }catch(e){}
+    }catch(e){ note('Could not send. Please try again.'); }
+    busy=false;
+  }
+  m.addEventListener('input',fit);
+  b.addEventListener('click',send);
+  m.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey&&!/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){ e.preventDefault(); send(); }
   });
 })();
 </script>
